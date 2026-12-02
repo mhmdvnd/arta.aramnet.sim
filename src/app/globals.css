@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: #f5f5f4;
+  color: #1c1917;
+}
+
+input,
+select {
+  @apply rounded border border-stone-300 bg-white px-2 py-1 text-sm;
+}
+
+button {
+  @apply cursor-pointer;
+}

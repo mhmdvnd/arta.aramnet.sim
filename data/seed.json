@@ -1,0 +1,24 @@
+{
+  "_source": "Catalog (ids, names, measurement) from the real Aramnet snapshot 2026-11-28. Prices are the first both-sided Rial quote of production 2026-12-02: wire buy is the higher number (Arta sell), wire sell is the lower number (Arta buy). 1, 2 and 14 are future trading: never mapped in Arta (owner 2026-11-28); the order unit of 1 and 2 is not confirmed.",
+  "products": [
+    { "id": 1, "title": "نقد فردا", "measurementType": "weight_based", "buy": 1127320000, "sell": 1126180000 },
+    { "id": 2, "title": "نقد پس فردا", "measurementType": "weight_based", "buy": 1130520000, "sell": 1129380000 },
+    { "id": 4, "title": "سکه تمام 86", "measurementType": "quantity_based", "buy": 2638700000, "sell": 2628800000 },
+    { "id": 5, "title": "نیم سکه 86", "measurementType": "quantity_based", "buy": 1382200000, "sell": 1369800000 },
+    { "id": 6, "title": "ربع سکه 86", "measurementType": "quantity_based", "buy": 754700000, "sell": 742300000 },
+    { "id": 7, "title": "تمام تاریخ پایین", "measurementType": "quantity_based", "buy": 2558200000, "sell": 2544800000 },
+    { "id": 8, "title": "نیم تاریخ پایین", "measurementType": "quantity_based", "buy": 1281700000, "sell": 1268800000 },
+    { "id": 9, "title": "ربع تاریخ پایین", "measurementType": "quantity_based", "buy": 646700000, "sell": 634800000 },
+    { "id": 14, "title": "گرم 18 نقد فردا", "measurementType": "weight_based", "buy": 260334000, "sell": 259888000 }
+  ],
+  "customers": [
+    {
+      "id": 1001,
+      "title": "گالری نمونه",
+      "accessKey": "sim-ak-1001-6f1c2d9e4b7a8c3f",
+      "channelToken": "chtok1001a7e2",
+      "callbackUrl": "",
+      "allowedOrigin": "https://dealer.example.ir"
+    }
+  ]
+}

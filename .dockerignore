@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+tsconfig.tsbuildinfo
+# The live snapshot must never be baked into the image — it is per-environment
+# state and lives on a PersistentVolume. Only the seed (seed.json) ships.
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
