@@ -62,17 +62,20 @@ The image's `seed.json` and `recorded-session.json` are copied onto the volume o
 
 ### CI/CD (development only)
 
-Repo `github.com/mhmdvnd/arta.aramnet.sim`. Every push to `main` runs `.github/workflows/build-aramnet-sim-dev.yml`: image `dev-<sha8>` → Docker Hub → `deploy(development)` commit on `arta.infra` `develop` → ArgoCD `dev-arta-aramnet-sim`, which pulls straight from Docker Hub (no Kubit bucket copy, owner 2026-12-02). There is no production workflow and never will be. `./build-and-push.sh <tag>` builds and pushes to Docker Hub by hand.
+Repo `github.com/mhmdvnd/arta.aramnet.sim`. Every push to `main` runs `.github/workflows/build-aramnet-sim-dev.yml`: image `dev-<sha8>` → Docker Hub → copied to the Kubit dev bucket `vanda-dev-docker-bucket.r1.kubit.dev` → `deploy(development)` commit on `arta.infra` `develop` → ArgoCD `dev-arta-aramnet-sim`. The bucket copy is required: Docker Hub answers **403** to the dev cluster (2026-12-02). There is no production workflow and never will be. `./build-and-push.sh <tag>` builds and pushes to Docker Hub by hand.
 
-GitHub environment `development`: secrets `DOCKER_USERNAME`, `DOCKER_HUB_TOKEN`, `K8S_REPO_TOKEN` (push to `arta.infra`).
+GitHub environment `development`: secrets `DOCKER_USERNAME`, `DOCKER_HUB_TOKEN`, `KUBIT_REGISTRY_PASSWORD` (dev bucket, full access), `K8S_REPO_TOKEN` (push to `arta.infra`); variable `KUBIT_REGISTRY_USERNAME` — same values as `arta.admin.dash`'s development environment.
 
 ```mermaid
 flowchart LR
-  P["push to main"] --> B{"build + Docker Hub push OK?"}
-  B -->|no| F["job fails, dev cluster keeps the old image"]
-  B -->|yes| I["arta.infra develop: overlay newTag"]
-  I --> A["ArgoCD dev-arta-aramnet-sim pulls from Docker Hub"]
+  P["push to main"] --> B["build dev-sha8<br/>Docker Hub"]
+  B --> K{"Kubit dev bucket copy OK?"}
+  K -->|no| F["job fails, overlay untouched"]
+  K -->|yes| I["arta.infra develop: overlay newName + newTag"]
+  I --> A["ArgoCD dev-arta-aramnet-sim pulls from the bucket"]
 ```
+
+The deployment uses `Recreate` (SQLite volume): the old pod stops before the new one pulls, so an image that cannot be pulled means the sim is down until a pullable tag is deployed.
 
 ```mermaid
 sequenceDiagram

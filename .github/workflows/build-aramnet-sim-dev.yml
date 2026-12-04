@@ -1,10 +1,9 @@
 name: Build and Deploy Aramnet Simulator (Development)
 
 # Test tool: development cluster only, never production (owner, D3 revised 2026-11-10).
-# main → dev-<sha8> → Docker Hub → bump the image in arta.infra (develop) → ArgoCD
-# dev-arta-aramnet-sim rolls it out on aramnet-dev.palangesorati.site.
-# No Kubit bucket copy (owner 2026-12-02): the dev cluster pulls this image from Docker Hub
-# with the `dockerhub` pull secret.
+# main → dev-<sha8> → Docker Hub → copy to the Kubit DEV bucket → bump the image in
+# arta.infra (develop) → ArgoCD dev-arta-aramnet-sim rolls it out on aramnet-dev.palangesorati.site.
+# The bucket copy is required: Docker Hub answers 403 to the dev cluster (2026-12-02, D-028).
 on:
   push:
     branches:
@@ -15,6 +14,8 @@ env:
   ENVIRONMENT: development
   DOCKER_USERNAME: zarrafe
   SERVICE_NAME: arta-aramnet-sim
+  # Dev images go to the DEV bucket (production uses vanda.r1.kubit.dev; the sim never goes there).
+  KUBIT_REGISTRY: vanda-dev-docker-bucket.r1.kubit.dev
   K8S_OVERLAY_PATH: apps/arta-aramnet-sim/overlays/dev
 
 concurrency:
@@ -52,6 +53,25 @@ jobs:
           chmod +x build-and-push.sh
           ./build-and-push.sh ${{ steps.version.outputs.VERSION }}
 
+      # Dev pulls from the Kubit DEV bucket: Docker Hub answers 403 to the dev cluster's
+      # network (arta.infra docs/decisions.md D-028). Registry-to-registry copy, same digest.
+      # Credentials: the development environment's full-access bucket user. A failed copy
+      # fails the job, so the overlay is never pointed at a missing image.
+      - name: Mirror image to the Kubit registry
+        env:
+          KUBIT_REGISTRY_USERNAME: ${{ vars.KUBIT_REGISTRY_USERNAME }}
+          KUBIT_REGISTRY_PASSWORD: ${{ secrets.KUBIT_REGISTRY_PASSWORD }}
+        run: |
+          if [ -z "$KUBIT_REGISTRY_USERNAME" ] || [ -z "$KUBIT_REGISTRY_PASSWORD" ]; then
+            echo "::error::Set variable KUBIT_REGISTRY_USERNAME and secret KUBIT_REGISTRY_PASSWORD (dev bucket, full access) in the development environment."
+            exit 1
+          fi
+          echo "$KUBIT_REGISTRY_PASSWORD" \
+            | docker login ${{ env.KUBIT_REGISTRY }} -u "$KUBIT_REGISTRY_USERNAME" --password-stdin
+          docker buildx imagetools create \
+            --tag ${{ env.KUBIT_REGISTRY }}/${{ env.SERVICE_NAME }}:${{ steps.version.outputs.VERSION }} \
+            ${{ env.DOCKER_USERNAME }}/${{ env.SERVICE_NAME }}:${{ steps.version.outputs.VERSION }}
+
   update-manifests:
     needs: build-and-push
     runs-on: ubuntu-latest
@@ -71,7 +91,7 @@ jobs:
           git checkout develop
           cd ${{ env.K8S_OVERLAY_PATH }}
 
-          kustomize edit set image ${{ env.DOCKER_USERNAME }}/${{ env.SERVICE_NAME }}=${{ env.DOCKER_USERNAME }}/${{ env.SERVICE_NAME }}:${{ needs.build-and-push.outputs.version }}
+          kustomize edit set image ${{ env.DOCKER_USERNAME }}/${{ env.SERVICE_NAME }}=${{ env.KUBIT_REGISTRY }}/${{ env.SERVICE_NAME }}:${{ needs.build-and-push.outputs.version }}
 
           cd - > /dev/null
           git config user.email "github-actions[bot]@users.noreply.github.com"
