@@ -1,4 +1,5 @@
 import { flushCallbacks, queueCallback } from './callbacks';
+import { isOnStep } from './order-step';
 import { commit, findProduct, getState } from './store';
 import {
   FINAL_STATUSES,
@@ -85,6 +86,9 @@ function validate(raw: Record<string, unknown>): OrderInput | WireResult {
   if (!product || !product.isActive) return validationError({ product_id: ['The selected product is not available.'] });
   if (mt !== 'value_based' && mt !== product.measurementType) {
     return validationError({ trade_measurement_type: [`This product trades as ${product.measurementType}.`] });
+  }
+  if (mt === 'weight_based' && !isOnStep(amount as number, product.orderStep ?? null)) {
+    return validationError({ amount: [`The amount must be a multiple of ${product.orderStep}.`] });
   }
   return {
     productId: productId as number,

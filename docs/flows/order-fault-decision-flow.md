@@ -24,7 +24,7 @@ flowchart TD
   UUID -->|no| R422U["422"]
   UUID -->|yes| REPLAY{"same key for this customer<br/>within the window, and replay = original?"}
   REPLAY -->|yes| ORIG["original 201 {status: true, order_id}"]
-  REPLAY -->|no| VALID{"body valid?<br/>(fields, value_based setting, no customer_id,<br/>product visible, measurement type)"}
+  REPLAY -->|no| VALID{"body valid?<br/>(fields, value_based setting, no customer_id,<br/>product visible, measurement type,<br/>weight amount on the product order step if one is set)"}
   VALID -->|no| R422V["422 {message, errors}"]
   VALID -->|yes| OPEN{"live p of the matching side > 0?<br/>(side mapping setting)"}
   OPEN -->|no| R422C["422 side not tradable"]

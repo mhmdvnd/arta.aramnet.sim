@@ -108,6 +108,23 @@ function ProductCells({ product, call }: ProductCellsProps) {
             </option>
           ))}
         </select>
+        {product.measurementType === 'weight_based' && (
+          <label className="mt-1 flex items-center gap-1 text-xs text-stone-500">
+            گام سفارش
+            <input
+              type="text"
+              inputMode="decimal"
+              dir="ltr"
+              className="w-20 rounded border px-1"
+              placeholder="بدون گام"
+              defaultValue={product.orderStep ?? ''}
+              onBlur={(e) => {
+                const raw = e.target.value.trim();
+                update({ orderStep: raw === '' ? null : Number(raw) });
+              }}
+            />
+          </label>
+        )}
       </td>
     </>
   );

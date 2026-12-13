@@ -29,6 +29,13 @@ export interface Product {
   measurementType: MeasurementType;
   /** Hidden products are left out of the snapshot and reject orders (422). */
   isActive: boolean;
+  /**
+   * Local test only (Arta open-items plan B7): the order step of a weight item,
+   * in the item's own unit. When set, a `weight_based` order whose amount is
+   * not a whole multiple of it is answered 422. Null / absent = no check (the
+   * vendor's real step is still an open question).
+   */
+  orderStep?: number | null;
   buy: PriceSide;
   sell: PriceSide;
 }

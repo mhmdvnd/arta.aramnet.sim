@@ -4,7 +4,7 @@ import type { MeasurementType, Product } from '@/lib/types';
 
 type Body =
   | { action: 'create'; id: number; title: string; measurementType: MeasurementType; buy: number; sell: number }
-  | { action: 'update'; id: number; patch: Partial<Pick<Product, 'title' | 'measurementType' | 'isActive'>> };
+  | { action: 'update'; id: number; patch: Partial<Pick<Product, 'title' | 'measurementType' | 'isActive' | 'orderStep'>> };
 
 /** Add a product or change title / measurement type / visibility. No delete: hide it. */
 export async function POST(req: Request) {
@@ -27,6 +27,11 @@ export async function POST(req: Request) {
   }
   const product = findProduct(body.id);
   if (!product) return simResult('product not found');
+  if ('orderStep' in body.patch) {
+    const step = body.patch.orderStep;
+    if (step != null && !(step > 0)) return simResult('orderStep must be > 0 or empty');
+    body.patch.orderStep = step ?? null;
+  }
   Object.assign(product, body.patch);
   commit();
   return simResult();

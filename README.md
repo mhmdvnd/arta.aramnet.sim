@@ -158,6 +158,8 @@ Every call needs `X-SOCKET-KEY` (and `Origin` per «بررسی Origin»). Error 
 
 Pusher frames: `data` is a JSON **string** (as on real Pusher); `pusher:error` carries an object. Bad app key → `pusher:error` `4001` + close; missing / old protocol → `4007`; bad private-channel signature → `pusher:error` (no subscription). The server sends `pusher:ping` after «فاصله pusher:ping» seconds of silence and closes with `4201` if no `pusher:pong` arrives within 30 s; a client `pusher:ping` gets `pusher:pong`.
 
+**Order step (local test only, Arta open-items plan B7).** A weight item can carry an «گام سفارش» in the products panel (in the item's own unit; empty = no check). A `weight_based` order whose `amount` is not a whole multiple of it is answered `422 {errors: {amount}}` and no order is created. It is a sim-invented control: the vendor page names no step, and the real step is an open vendor question (Arta open-items plan Q11).
+
 Control routes used by the UI (`/api/sim/*`): `state`, `settings`, `customers`, `products`, `prices`, `orders`, `reset`.
 
 ## Open vendor questions
