@@ -25,6 +25,8 @@ concurrency:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    # The Kubit mirror retries for up to 5 h 40 min; GitHub-hosted jobs stop at 6 h.
+    timeout-minutes: 360
     environment: development
     outputs:
       version: ${{ steps.version.outputs.VERSION }}
@@ -57,6 +59,8 @@ jobs:
       # network (arta.infra docs/decisions.md D-028). Registry-to-registry copy, same digest.
       # Credentials: the development environment's full-access bucket user. A failed copy
       # fails the job, so the overlay is never pointed at a missing image.
+      # Kubit often answers with "TLS handshake timeout": the script retries after
+      # 30 s, 1 min, 2 min, 10 min, 20 min, then every 30 min, for up to 5 h 40 min.
       - name: Mirror image to the Kubit registry
         env:
           KUBIT_REGISTRY_USERNAME: ${{ vars.KUBIT_REGISTRY_USERNAME }}
@@ -66,11 +70,10 @@ jobs:
             echo "::error::Set variable KUBIT_REGISTRY_USERNAME and secret KUBIT_REGISTRY_PASSWORD (dev bucket, full access) in the development environment."
             exit 1
           fi
-          echo "$KUBIT_REGISTRY_PASSWORD" \
-            | docker login ${{ env.KUBIT_REGISTRY }} -u "$KUBIT_REGISTRY_USERNAME" --password-stdin
-          docker buildx imagetools create \
-            --tag ${{ env.KUBIT_REGISTRY }}/${{ env.SERVICE_NAME }}:${{ steps.version.outputs.VERSION }} \
-            ${{ env.DOCKER_USERNAME }}/${{ env.SERVICE_NAME }}:${{ steps.version.outputs.VERSION }}
+          bash .github/scripts/mirror-to-kubit.sh \
+            ${{ env.KUBIT_REGISTRY }} \
+            ${{ env.DOCKER_USERNAME }}/${{ env.SERVICE_NAME }}:${{ steps.version.outputs.VERSION }} \
+            ${{ env.KUBIT_REGISTRY }}/${{ env.SERVICE_NAME }}:${{ steps.version.outputs.VERSION }}
 
   update-manifests:
     needs: build-and-push
