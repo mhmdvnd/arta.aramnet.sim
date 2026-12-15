@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# Copy an image from Docker Hub to the Kubit registry, retrying while Kubit is down.
+# Copy an image from Docker Hub to the Kubit registry, with a few retries while Kubit is down.
 #
 # Usage: mirror-to-kubit.sh <kubit-registry> <source-image> <target-image>
 # Env:   KUBIT_REGISTRY_USERNAME, KUBIT_REGISTRY_PASSWORD (required)
-#        MIRROR_DELAYS            wait (seconds) before each retry, space-separated;
-#                                 the last value repeats until the deadline
-#                                 (default "30 60 120 600 1200 1800":
-#                                 quick retries, then 10 min, 20 min, then every 30 min)
-#        MIRROR_DEADLINE_SECONDS  stop retrying after this long (default 20400 = 5 h 40 min,
-#                                 under the 6 h GitHub-hosted job limit)
-#        MIRROR_CMD_TIMEOUT       per-command timeout in seconds (default 300)
+#        MIRROR_MAX_ATTEMPTS  total tries, the first one included (default 3)
+#        MIRROR_DELAYS        wait (seconds) before each retry, space-separated; the last value
+#                             repeats if there are more retries than values
+#                             (default "600 1200": try, 10 min, try, 20 min, try, then fail)
+#        MIRROR_CMD_TIMEOUT   per-command timeout in seconds (default 300)
 #
 # Each attempt runs both `docker login` and `docker buildx imagetools create`: either one
 # can hit the Kubit "TLS handshake timeout". imagetools copies registry-to-registry and
@@ -29,8 +27,8 @@ if [ -z "${KUBIT_REGISTRY_USERNAME:-}" ] || [ -z "${KUBIT_REGISTRY_PASSWORD:-}" 
   exit 1
 fi
 
-read -r -a DELAYS <<< "${MIRROR_DELAYS:-30 60 120 600 1200 1800}"
-DEADLINE_SECONDS="${MIRROR_DEADLINE_SECONDS:-20400}"
+read -r -a DELAYS <<< "${MIRROR_DELAYS:-600 1200}"
+MAX_ATTEMPTS="${MIRROR_MAX_ATTEMPTS:-3}"
 CMD_TIMEOUT="${MIRROR_CMD_TIMEOUT:-300}"
 START=$(date +%s)
 
@@ -42,10 +40,16 @@ mirror_once() {
 
 attempt=1
 while true; do
-  echo "Attempt $attempt: $SOURCE -> $TARGET"
+  echo "Attempt $attempt of $MAX_ATTEMPTS: $SOURCE -> $TARGET"
   if mirror_once; then
     echo "Mirrored on attempt $attempt."
     exit 0
+  fi
+
+  elapsed=$(( $(date +%s) - START ))
+  if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
+    echo "::error::Kubit registry still failing after $attempt attempts in ${elapsed}s; giving up."
+    exit 1
   fi
 
   index=$((attempt - 1))
@@ -53,13 +57,7 @@ while true; do
     index=$((${#DELAYS[@]} - 1))
   fi
   delay="${DELAYS[$index]}"
-  elapsed=$(( $(date +%s) - START ))
-  if [ $((elapsed + delay)) -ge "$DEADLINE_SECONDS" ]; then
-    echo "::error::Kubit registry still failing after $attempt attempts in ${elapsed}s; giving up before the job time limit."
-    exit 1
-  fi
-
-  echo "::warning::Attempt $attempt failed; next try in ${delay}s (elapsed ${elapsed}s)."
+  echo "::warning::Attempt $attempt of $MAX_ATTEMPTS failed; next try in ${delay}s (elapsed ${elapsed}s)."
   sleep "$delay"
   attempt=$((attempt + 1))
 done
